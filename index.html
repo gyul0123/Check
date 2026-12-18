@@ -571,7 +571,7 @@ function normalizeState(s){
     proteinGoal:(+s.proteinGoal>0?Math.min(400,Math.round(+s.proteinGoal)):base.proteinGoal),
     routines:Array.isArray(s.routines)&&s.routines.length?s.routines.map(r=>({
       id:String(r.id||rid('r')), kind:r.kind==='alt'?'alt':'core',
-      name:String(r.name||'루틴').replace('\uC544\uB86F\uBC30 \uCF54\uC5B4','\uCF54\uC5B4 \uB8E8\uD2F4'), meta:String(r.meta||''), note:String(r.note||''),
+      name:(r.id==='core'&&/^집 \S+ 코어$/.test(String(r.name||'')))?'집 코어 루틴':String(r.name||'루틴'), meta:String(r.meta||''), note:String(r.note||''),
       items:Array.isArray(r.items)?r.items.map(it=>({id:String(it.id||rid('i')), name:String(it.name||''), target:String(it.target||'')})):[]
     })):base.routines,
     days:{}

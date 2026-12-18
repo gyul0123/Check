@@ -116,6 +116,12 @@ main{max-width:860px;margin:0 auto;padding:16px 16px calc(84px + 28px + env(safe
 .run-km .num{font-family:var(--font-d);font-weight:900;font-size:22px;line-height:1}
 .run-meta{flex:1;font-size:12px;color:var(--muted);min-width:0}
 .empty-line{font-size:12px;color:var(--dim);padding:10px 2px}
+.strava-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.strava-status{font-size:11px;color:var(--dim);flex:1;min-width:0;line-height:1.45}
+.strava-status.on{color:var(--accent)}
+.btn.off{opacity:.55}
+.strava-form{grid-template-columns:1fr 1fr;max-width:560px}
+@media(max-width:560px){.strava-form{grid-template-columns:1fr}}
 
 /* timer */
 .timer-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -231,6 +237,8 @@ label.btn{cursor:pointer}
 .modal-sec-title{font-family:var(--font-d);font-weight:900;font-size:14px;color:var(--accent);margin:18px 0 8px;letter-spacing:.03em}
 .modal .routine{margin-bottom:8px}
 .modal .check-row{min-height:44px;padding:10px 12px}
+.toast{position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);background:var(--surface-3);border:1px solid rgba(var(--accent-rgb),.5);color:var(--text);font-size:13px;font-weight:600;padding:10px 14px;border-radius:var(--radius);z-index:200;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);text-align:center;line-height:1.4}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .m-run-form{grid-template-columns:1fr 1fr auto;align-items:end;margin-bottom:6px}
 @media(max-width:560px){.m-run-form{grid-template-columns:1fr 1fr}.m-run-form .btn{grid-column:1/-1}}
 .dm-block{border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;background:var(--surface)}
@@ -311,6 +319,10 @@ label.btn{cursor:pointer}
         <span class="pace" id="pace-preview"></span>
       </div>
       <div id="run-list"></div>
+      <div class="strava-row">
+        <button class="btn ghost sm" id="strava-sync">Strava 동기화</button>
+        <span class="strava-status" id="strava-status">미연결 · 설정 탭에서 연결</span>
+      </div>
     </div>
 
     <div class="card timer-card">
@@ -431,6 +443,25 @@ label.btn{cursor:pointer}
       <p class="hint">기본 플랜은 1~2월 8주(2027-01-01 ~ 2027-02-28, 59일)입니다. 시작일을 바꾸면 종료일이 시작일 + 58일로 자동 조정됩니다.</p>
     </div>
     <div class="card">
+      <div class="card-head"><h3>STRAVA 연동</h3><span class="meta" id="strava-state">미연결</span></div>
+      <div class="form-row strava-form">
+        <label class="field"><span>Client ID</span><input id="st-client-id" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="예: 123456"></label>
+        <label class="field"><span>Client Secret</span><input id="st-client-secret" type="password" autocomplete="off" spellcheck="false" placeholder="Strava API 앱의 Client Secret"></label>
+      </div>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn primary" id="st-connect">Strava 연결하기</button>
+        <button class="btn ghost" id="st-disconnect">연결 해제</button>
+      </div>
+      <p class="hint">Strava API 앱 설정의 Authorization Callback Domain을 <b>gyul0123.github.io</b> 로 두면 이 페이지로 돌아옵니다. Client ID·Secret은 이 기기(localStorage)에만 저장됩니다.</p>
+      <details class="notes" style="margin-top:12px">
+        <summary>Refresh Token 직접 입력</summary>
+        <div class="notes-body">
+          <label class="field"><span>Refresh Token</span><input id="st-refresh-token" type="text" autocomplete="off" spellcheck="false" placeholder="Refresh Token 붙여넣기"></label>
+          <div class="btn-row" style="margin-top:8px"><button class="btn ghost sm" id="st-refresh-save">저장</button></div>
+        </div>
+      </details>
+    </div>
+    <div class="card">
       <div class="card-head"><h3>데이터 백업 / 복원</h3><span class="meta">localStorage 자동 저장</span></div>
       <div class="btn-row">
         <button class="btn primary" id="btn-export">JSON 내보내기</button>
@@ -462,6 +493,8 @@ label.btn{cursor:pointer}
 <div class="modal-backdrop" id="modal-backdrop">
   <div class="modal" role="dialog" aria-modal="true"><div id="modal-inner"></div></div>
 </div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
 'use strict';
@@ -548,7 +581,7 @@ function normalizeState(s){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!day||typeof day!=='object') continue;
       const nd={checks:{}, runs:[], diet:{breakfast:[],lunch:[],dinner:[],snack:[]}, rules:{}, weight:null, waist:null, rest:!!day.rest};
       if(day.checks) for(const [k,v] of Object.entries(day.checks)) if(v) nd.checks[k]=true;
-      if(Array.isArray(day.runs)) nd.runs=day.runs.filter(r=>r&&isFinite(+r.km)).map(r=>({id:String(r.id||rid('run')), km:r2(+r.km), min:r1(+r.min||0), kcal:Math.max(0,Math.round(+r.kcal||0))}));
+      if(Array.isArray(day.runs)) nd.runs=day.runs.filter(r=>r&&isFinite(+r.km)).map(r=>{ const o={id:String(r.id||rid('run')), km:r2(+r.km), min:r1(+r.min||0), kcal:Math.max(0,Math.round(+r.kcal||0))}; if(r.strava_id) o.strava_id=String(r.strava_id); return o; });
       MEALS.forEach(([k])=>{ if(Array.isArray(day.diet&&day.diet[k])) nd.diet[k]=day.diet[k].map(f=>({id:String(f.id||rid('f')), name:String(f.name||''), kcal:Math.max(0,Math.round(+f.kcal||0)), protein:Math.max(0,r1(+f.protein||0))})); });
       if(day.rules) for(const [k,v] of Object.entries(day.rules)) if(v) nd.rules[k]=true;
       if(day.weight!=null&&day.weight!==''&&isFinite(+day.weight)) nd.weight=r1(+day.weight);
@@ -684,7 +717,7 @@ function runListHTML(date){
   return runs.map(r=>{
     const pace=paceStr(+r.min,+r.km);
     return '<div class="run-item"><div class="run-km"><span class="num">'+trimNum(r2(+r.km))+'</span><span class="unit">km</span></div>'+
-      '<div class="run-meta">'+trimNum(r1(+r.min))+'분'+(pace?' · '+pace+'/km':'')+(r.kcal?' · '+Math.round(r.kcal)+' kcal':'')+'</div>'+
+      '<div class="run-meta">'+trimNum(r1(+r.min))+'분'+(pace?' · '+pace+'/km':'')+(r.kcal?' · '+Math.round(r.kcal)+' kcal':'')+(r.strava_id?' · <span class="badge acc">STRAVA</span>':'')+'</div>'+
       '<button class="icon-btn" data-run-del="'+esc(r.id)+'" data-date="'+date+'" aria-label="삭제">'+I.trash+'</button></div>';
   }).join('');
 }
@@ -713,6 +746,7 @@ function refreshToday(){
   syncInput('in-weight',day&&day.weight!=null?day.weight:'');
   syncInput('in-waist',day&&day.waist!=null?day.waist:'');
   updatePacePreview();
+  refreshStravaUI();
 }
 
 /* ---------- stats ---------- */
@@ -897,9 +931,135 @@ function refreshSettings(){
   syncInput('set-start',state.planStart);
   syncInput('set-end',state.planEnd);
   syncInput('set-protein',state.proteinGoal);
+  syncInput('st-client-id',strava.clientId);
+  syncInput('st-client-secret',strava.clientSecret);
   const runs=allRuns();
   const daysWithData=Object.values(state.days).filter(dayHasData).length;
   el('data-summary').innerHTML='<span>기록 있는 날 <b>'+daysWithData+'</b>일</span><span>러닝 <b>'+runs.length+'</b>회 · <b>'+runs.reduce((s,r)=>s+(+r.km||0),0).toFixed(1)+'</b>km</span>';
+  refreshStravaUI();
+}
+
+/* ---------- strava ---------- */
+const SKEY='cut_strava_v1';
+const strava={clientId:'', clientSecret:'', accessToken:'', refreshToken:'', expiresAt:0, athleteId:'', lastSync:0};
+function loadStrava(){
+  try{
+    const s=JSON.parse(localStorage.getItem(SKEY)||'null');
+    if(s&&typeof s==='object'){
+      strava.clientId=String(s.clientId||''); strava.clientSecret=String(s.clientSecret||'');
+      strava.accessToken=String(s.accessToken||''); strava.refreshToken=String(s.refreshToken||'');
+      strava.expiresAt=+s.expiresAt||0; strava.athleteId=String(s.athleteId||''); strava.lastSync=+s.lastSync||0;
+    }
+  }catch(e){}
+}
+function saveStrava(){ try{ localStorage.setItem(SKEY, JSON.stringify(strava)); }catch(e){} }
+function stravaConnected(){ return !!(strava.clientId&&strava.clientSecret&&(strava.accessToken||strava.refreshToken)); }
+function stravaRedirectUri(){ return location.origin+location.pathname; }
+let toastT=null;
+function toast(msg){
+  const t=el('toast'); if(!t) return;
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),3000);
+}
+async function stravaToken(params){
+  const res=await fetch('https://www.strava.com/oauth/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params).toString()});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.message||('HTTP '+res.status));
+  return data;
+}
+function stravaStoreToken(d){
+  if(d.access_token) strava.accessToken=String(d.access_token);
+  if(d.refresh_token) strava.refreshToken=String(d.refresh_token);
+  if(d.expires_at) strava.expiresAt=+d.expires_at;
+  if(d.athlete&&d.athlete.id) strava.athleteId=String(d.athlete.id);
+  saveStrava();
+}
+function stravaAuthorize(){
+  strava.clientId=(el('st-client-id').value||'').trim();
+  strava.clientSecret=(el('st-client-secret').value||'').trim();
+  saveStrava(); refreshStravaUI();
+  if(!strava.clientId){ toast('Client ID를 먼저 입력하세요'); el('st-client-id').focus(); return; }
+  if(!strava.clientSecret){ toast('Client Secret을 먼저 입력하세요'); el('st-client-secret').focus(); return; }
+  location.href='https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(strava.clientId)+
+    '&response_type=code&redirect_uri='+encodeURIComponent(stravaRedirectUri())+
+    '&approval_prompt=auto&scope=activity:read_all';
+}
+async function stravaHandleCode(){
+  const usp=new URLSearchParams(location.search);
+  const code=usp.get('code'), err=usp.get('error'), scope=usp.get('scope')||'';
+  if(!code&&!err) return;
+  history.replaceState(null,'',location.pathname+location.hash);
+  if(err||!code){ toast('Strava 연결이 취소되었습니다'); refreshStravaUI(); return; }
+  if(scope&&scope.indexOf('activity:read_all')<0){ toast('activity:read_all 권한이 필요합니다'); refreshStravaUI(); return; }
+  strava.clientId=(el('st-client-id').value||strava.clientId||'').trim();
+  strava.clientSecret=(el('st-client-secret').value||strava.clientSecret||'').trim();
+  if(!strava.clientId||!strava.clientSecret){ toast('설정 탭에 Client ID·Secret을 먼저 입력하세요'); refreshStravaUI(); return; }
+  try{
+    const d=await stravaToken({client_id:strava.clientId, client_secret:strava.clientSecret, code:code, grant_type:'authorization_code'});
+    stravaStoreToken(d); toast('Strava 연결 완료');
+  }catch(e){ toast('Strava 연결 실패: '+e.message); }
+  refreshStravaUI();
+}
+async function stravaEnsureToken(){
+  if(strava.accessToken&&strava.expiresAt-60>Date.now()/1000) return strava.accessToken;
+  if(!strava.refreshToken) throw new Error('Refresh Token 없음 — 다시 연결하세요');
+  const d=await stravaToken({client_id:strava.clientId, client_secret:strava.clientSecret, refresh_token:strava.refreshToken, grant_type:'refresh_token'});
+  stravaStoreToken(d);
+  return strava.accessToken;
+}
+function refreshStravaUI(msg){
+  const on=stravaConnected();
+  const st=el('strava-status');
+  if(st){
+    if(msg) st.textContent=msg;
+    else if(on){
+      let tail='';
+      if(strava.lastSync){ const d=new Date(strava.lastSync); tail=' · 마지막 동기화 '+pad2(d.getMonth()+1)+'.'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+      st.textContent='Strava 연결됨'+tail;
+    }
+    else st.textContent='미연결 · 설정 탭에서 연결';
+    st.classList.toggle('on',on);
+  }
+  const btn=el('strava-sync'); if(btn) btn.classList.toggle('off',!on);
+  const stateEl=el('strava-state');
+  if(stateEl){ stateEl.textContent=on?'연결됨':'미연결'; stateEl.style.color=on?'var(--accent)':''; }
+}
+async function stravaSync(){
+  if(!stravaConnected()){ toast('설정 탭에서 Strava를 먼저 연결하세요'); switchTab('settings'); return; }
+  const btn=el('strava-sync');
+  if(btn){ btn.disabled=true; btn.textContent='동기화 중…'; }
+  let note='';
+  try{
+    const tok=await stravaEnsureToken();
+    const res=await fetch('https://www.strava.com/api/v3/athlete/activities?per_page=30',{headers:{Authorization:'Bearer '+tok}});
+    const list=await res.json().catch(()=>null);
+    if(res.status===401){ strava.accessToken=''; saveStrava(); }
+    if(!res.ok||!Array.isArray(list)) throw new Error((list&&list.message)||('HTTP '+res.status));
+    const RUN={Run:1,TrailRun:1,VirtualRun:1};
+    const have=new Set();
+    for(const day of Object.values(state.days)) for(const r of (day.runs||[])) if(r.strava_id) have.add(String(r.strava_id));
+    const runChk=runItemId(); let added=0;
+    for(const a of list){
+      if(!RUN[a.sport_type]&&!RUN[a.type]) continue;
+      const sid=String(a.id); if(have.has(sid)) continue;
+      const date=String(a.start_date_local||'').slice(0,10);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+      const km=+((+a.distance||0)/1000).toFixed(2);
+      const min=Math.round((+a.moving_time||0)/60);
+      if(!(km>0)) continue;
+      const kcal=Math.max(0,Math.round(+a.calories||+a.kcal||0));
+      const day=ensureDay(date);
+      day.runs.push({id:rid('run'), strava_id:sid, km:km, min:min, kcal:kcal});
+      if(runChk) day.checks[runChk]=true;
+      have.add(sid); added++;
+    }
+    strava.lastSync=Date.now(); saveStrava();
+    if(added){ save(); refreshHeader(); if(activeTab==='today') refreshToday(); else if(activeTab==='stats') refreshStats(); else if(activeTab==='diet') refreshDiet(); else refreshSettings(); }
+    note=added?('Strava에서 '+added+'건 추가'):'새 러닝 기록이 없습니다';
+  }catch(e){ note='동기화 실패: '+e.message; toast('Strava 동기화 실패: '+e.message); }
+  if(note&&note.indexOf('실패')!==0) toast(note);
+  if(btn){ btn.disabled=false; btn.textContent='Strava 동기화'; }
+  refreshStravaUI(note);
 }
 
 /* ---------- tabs ---------- */
@@ -1199,6 +1359,21 @@ document.addEventListener('click',function(e){
   }
   if(cl('#btn-export')){ exportJSON(); return; }
   if(cl('#btn-reset')){ resetAll(); return; }
+
+  if(cl('#strava-sync')){ stravaSync(); return; }
+  if(cl('#st-connect')){ stravaAuthorize(); return; }
+  if(cl('#st-disconnect')){
+    if(!strava.accessToken&&!strava.refreshToken){ toast('연결된 Strava 계정이 없습니다'); return; }
+    if(!confirm('Strava 연결을 해제할까요? 저장된 러닝 기록은 유지됩니다.')) return;
+    strava.accessToken=''; strava.refreshToken=''; strava.expiresAt=0; strava.athleteId=''; strava.lastSync=0; saveStrava();
+    toast('Strava 연결 해제됨'); refreshStravaUI(); if(activeTab==='settings') refreshSettings(); return;
+  }
+  if(cl('#st-refresh-save')){
+    const v=(el('st-refresh-token').value||'').trim();
+    if(!v){ toast('Refresh Token을 입력하세요'); return; }
+    strava.refreshToken=v; saveStrava(); el('st-refresh-token').value='';
+    toast(stravaConnected()?'Refresh Token 저장됨':'저장됨 · Client ID·Secret도 입력하세요'); refreshStravaUI(); return;
+  }
 });
 
 document.addEventListener('keydown',function(e){
@@ -1210,7 +1385,7 @@ document.addEventListener('keydown',function(e){
 });
 
 function init(){
-  loadState();
+  loadState(); loadStrava();
   el('brand-mark').innerHTML=I.brand;
   ['today','stats','diet','settings'].forEach(k=>{ el('ti-'+k).innerHTML=I[k]; });
 
@@ -1231,6 +1406,8 @@ function init(){
     let v=Math.round(parseFloat(e.target.value)); if(!isFinite(v)) return;
     v=Math.max(30,Math.min(400,v)); state.proteinGoal=v; e.target.value=v; save(); refreshAll();
   });
+  el('st-client-id').addEventListener('change',function(e){ strava.clientId=(e.target.value||'').trim(); saveStrava(); refreshStravaUI(); });
+  el('st-client-secret').addEventListener('change',function(e){ strava.clientSecret=(e.target.value||'').trim(); saveStrava(); refreshStravaUI(); });
 
   // routine editor live edits
   el('modal-backdrop').addEventListener('input',function(e){
@@ -1257,6 +1434,7 @@ function init(){
 
   switchTab('today');
   updateTimerUI();
+  stravaHandleCode();
   if('serviceWorker' in navigator){
     window.addEventListener('load',function(){ navigator.serviceWorker.register('./sw.js').catch(function(){}); });
   }

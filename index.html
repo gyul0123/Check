@@ -1283,7 +1283,8 @@ function loadSB(){
 function sbReady(){ return !!(SB.url&&SB.key); }
 async function sbReq(path,opts){
   opts=opts||{};
-  const headers={'apikey':SB.key,'Authorization':'Bearer '+SB.key,'Accept':'application/json'};
+  const headers={'apikey':SB.key,'Accept':'application/json'};
+  if(SB.key.startsWith('eyJ')) headers['Authorization']='Bearer '+SB.key;
   if(opts.body!==undefined) headers['Content-Type']='application/json';
   if(opts.prefer) headers['Prefer']=opts.prefer;
   const res=await fetch(SB.url+'/rest/v1/'+path,{method:opts.method||'GET',headers:headers,body:opts.body!==undefined?JSON.stringify(opts.body):undefined});

@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CUT/8 — 8주 아랫배 컷 트래커</title>
-<meta name="description" content="1~2월 8주 아랫배 컷 + 상체 프레임 운동·식단 트래커">
+<title>CHECK · DAILY WORKOUT & DIET</title>
+<meta name="description" content="8주 운동 플랜과 데일리 루틴을 기록하는 운동·식단 트래커">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="CUT/8">
+<meta name="apple-mobile-web-app-title" content="CHECK">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -267,8 +267,8 @@ label.btn{cursor:pointer}
     <div class="brand">
       <span class="brand-mark" id="brand-mark"></span>
       <div class="brand-txt">
-        <h1>CUT/8</h1>
-        <p>8주 아랫배 컷 · 상체 프레임</p>
+        <h1>CHECK</h1>
+        <p>DAILY WORKOUT &amp; DIET</p>
       </div>
     </div>
     <div class="h-right">
@@ -381,7 +381,7 @@ label.btn{cursor:pointer}
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>1~2월 8주 히트맵</h3><span class="meta" id="hm-range"></span></div>
+      <div class="card-head"><h3>8주 히트맵</h3><span class="meta" id="hm-range"></span></div>
       <div class="legend-row">
         <div class="legend"><span>0%</span><i style="background:var(--surface-2)"></i><i style="background:rgba(200,255,46,.2)"></i><i style="background:rgba(200,255,46,.4)"></i><i style="background:rgba(200,255,46,.62)"></i><i style="background:rgba(200,255,46,.82)"></i><i style="background:var(--accent)"></i><span>100%</span><i style="background:repeating-linear-gradient(45deg,#1c2129 0 4px,#14171c 4px 8px);margin-left:6px"></i><span>휴식</span></div>
       </div>
@@ -423,7 +423,7 @@ label.btn{cursor:pointer}
     </div>
     <div id="meals"></div>
     <div class="card">
-      <div class="card-head"><h3>핵심 컷팅 수칙</h3><span class="meta" id="rules-count">0 / 5</span></div>
+      <div class="card-head"><h3>데일리 수칙</h3><span class="meta" id="rules-count">0 / 5</span></div>
       <div id="rules"></div>
     </div>
   </section>
@@ -549,7 +549,7 @@ function defaultRoutines(){ return [
       {id:'c3', name:'엘리베이티드 파이크 푸시업', target:'10회'},
       {id:'c4', name:'불가리안 스플릿 스쿼트', target:'각 12회'}
     ]},
-  {id:'core', kind:'core', name:'집 아랫배 코어', meta:'12분 · 3세트', note:'세트 간 30초 휴식',
+  {id:'core', kind:'core', name:'집 코어 루틴', meta:'12분 · 3세트', note:'세트 간 30초 휴식',
     items:[
       {id:'k1', name:'철봉 행잉 레그레이즈 / 니 레이즈', target:'12회'},
       {id:'k2', name:'플란체바 턱 L-싯', target:'20초'},
@@ -571,7 +571,7 @@ function normalizeState(s){
     proteinGoal:(+s.proteinGoal>0?Math.min(400,Math.round(+s.proteinGoal)):base.proteinGoal),
     routines:Array.isArray(s.routines)&&s.routines.length?s.routines.map(r=>({
       id:String(r.id||rid('r')), kind:r.kind==='alt'?'alt':'core',
-      name:String(r.name||'루틴'), meta:String(r.meta||''), note:String(r.note||''),
+      name:String(r.name||'루틴').replace('\uC544\uB86F\uBC30 \uCF54\uC5B4','\uCF54\uC5B4 \uB8E8\uD2F4'), meta:String(r.meta||''), note:String(r.note||''),
       items:Array.isArray(r.items)?r.items.map(it=>({id:String(it.id||rid('i')), name:String(it.name||''), target:String(it.target||'')})):[]
     })):base.routines,
     days:{}
@@ -1228,7 +1228,7 @@ function importJSON(file){
       if(!data||typeof data!=='object'||!data.days||!Array.isArray(data.routines)) throw new Error('bad');
       if(!confirm('현재 기록을 이 백업 파일 내용으로 덮어쓸까요?')) return;
       state=normalizeState(data); save(); refreshAll(); alert('복원 완료');
-    }catch(err){ alert('백업 파일을 읽을 수 없습니다. CUT/8에서 내보낸 JSON인지 확인해 주세요.'); }
+    }catch(err){ alert('백업 파일을 읽을 수 없습니다. CHECK에서 내보낸 JSON인지 확인해 주세요.'); }
   };
   reader.readAsText(file);
 }

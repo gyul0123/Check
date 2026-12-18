@@ -1,7 +1,7 @@
 {
-  "name": "CUT/8 — 8주 아랫배 컷 트래커",
-  "short_name": "CUT/8",
-  "description": "1~2월 8주 아랫배 컷 + 상체 프레임 운동·식단 트래커",
+  "name": "CHECK · Daily Workout Tracker",
+  "short_name": "CHECK",
+  "description": "8주 운동 플랜과 데일리 루틴을 기록하는 운동·식단 트래커",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

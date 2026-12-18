@@ -1,5 +1,5 @@
 const CACHE='cut8-v5';
-const ASSETS=['./','./index.html','./manifest.json','./supabase-config.js','./icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
+const ASSETS=['./','./index.html','./manifest.json','./supabase-config.js?v=5','./icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
 });

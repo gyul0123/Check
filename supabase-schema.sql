@@ -95,3 +95,12 @@ create policy "daily_progress_anon_update" on public.daily_progress
 
 -- 앱의 upsert(POST + Prefer: resolution=merge-duplicates)는 insert + on conflict update 이므로
 -- insert/update 정책 + unique 제약으로 동작합니다.
+
+-- 테이블 권한(GRANT): RLS 정책만으로는 부족하고 anon 롤에 테이블·시퀀스 권한을 직접 부여해야 합니다.
+grant usage on schema public to anon;
+grant select, insert, update on public.groups to anon;
+grant select, insert, update on public.group_members to anon;
+grant select, insert, update on public.daily_progress to anon;
+grant usage, select on sequence public.daily_progress_id_seq to anon;
+
+notify pgrst, 'reload schema';

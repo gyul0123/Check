@@ -1,7 +1,7 @@
 {
   "name": "CHECK · Daily Workout Tracker",
   "short_name": "CHECK",
-  "description": "8주 운동 플랜과 데일리 루틴을 기록하는 운동·식단 트래커",
+  "description": "매일 루틴·운동·식단을 기간 제한 없이 기록하는 운동·식단 트래커",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
